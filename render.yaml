@@ -10,7 +10,7 @@ services:
     name: twiggy-genie-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run db:generate && npm run build:api
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
     startCommand: npm run start --workspace=apps/api
     envVars:
       - key: NODE_ENV
