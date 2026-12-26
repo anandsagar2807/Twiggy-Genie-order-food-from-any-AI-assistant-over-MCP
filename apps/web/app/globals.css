@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), Georgia, serif;
+  }
+}
+
+@layer components {
+  /* Editorial card: crisp white, hairline warm border, subtle elevation */
+  .card {
+    @apply rounded-2xl border border-border bg-card shadow-subtle transition-shadow
+      dark:border-border-dark dark:bg-card-dark;
+  }
+  .card-elevated {
+    @apply card shadow-elevated hover:shadow-lifted;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-saffron-500 px-4 py-2.5
+      font-medium text-white shadow-subtle transition-all hover:bg-saffron-600 hover:shadow-elevated
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-border
+      bg-card px-4 py-2.5 font-medium text-cardamom-700 transition-colors hover:bg-alabaster
+      disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-dark dark:bg-card-dark
+      dark:text-cardamom-100 dark:hover:bg-cardamom-800;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm
+      font-medium text-cardamom-600 transition-colors hover:bg-black/5 dark:text-cardamom-200
+      dark:hover:bg-white/5;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5
+      text-xs font-medium text-cardamom-600 transition-colors hover:border-saffron-300
+      hover:text-saffron-600 dark:border-border-dark dark:bg-card-dark dark:text-cardamom-200;
+  }
+  .chip-active {
+    @apply chip border-saffron-500 bg-saffron-50 text-saffron-700 dark:bg-saffron-900/30
+      dark:text-saffron-300;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-cardamom-800
+      transition-colors placeholder:text-cardamom-500 focus:border-saffron-400 focus:outline-none
+      focus:ring-2 focus:ring-saffron-100 dark:border-border-dark dark:bg-card-dark
+      dark:text-cardamom-50 dark:placeholder:text-cardamom-300;
+  }
+
+  .mono-trace {
+    @apply font-mono text-[11px] leading-relaxed;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-cardamom-100/50 dark:bg-cardamom-800/40;
+  }
+}

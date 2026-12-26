@@ -1,0 +1,49 @@
+# Render Blueprint for Twiggy Genie's API (Commerce API + Auth + Eval Token + Remote MCP
+# Server + Genie agent). Import this repo in the Render dashboard via "New → Blueprint" and
+# Render will read this file automatically.
+#
+# Secrets (DATABASE_URL, JWT_SECRET, EVAL_TOKEN_SECRET, ANTHROPIC_API_KEY) are intentionally
+# NOT set here — set them in the Render dashboard on the service after it's created, so they
+# never end up committed to the repo. `sync: false` below marks them as "set manually".
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: node
+    plan: free
+    rootDir: apps/api
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: MCP_PATH
+        value: /mcp
+      - key: HIGH_VALUE_ORDER_THRESHOLD_INR
+        value: "2000"
+      - key: ORDER_CONFIRMATION_TTL_MINUTES
+        value: "10"
+      - key: AVG_DELIVERY_SPEED_KMPH
+        value: "22"
+      - key: TAX_RATE_PERCENT
+        value: "5"
+      - key: GENIE_MODEL
+        value: claude-sonnet-4-5-20250929
+      - key: GENIE_MAX_TOOL_ROUNDTRIPS
+        value: "8"
+      - key: GENIE_PAST_ORDERS_FOR_PERSONALIZATION
+        value: "5"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: EVAL_TOKEN_EXPIRES_IN
+        value: 1h
+      # Set these in the Render dashboard, not here:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: EVAL_TOKEN_SECRET
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

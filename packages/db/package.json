@@ -1,0 +1,23 @@
+{
+  "name": "@twiggy-genie/db",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MongoDB schema (Prisma) + idempotent seed script for Twiggy Genie",
+  "main": "generated/client/index.js",
+  "types": "generated/client/index.d.ts",
+  "scripts": {
+    "generate": "node load-env.js prisma generate",
+    "push": "node load-env.js prisma db push",
+    "seed": "node load-env.js tsx src/seed.ts",
+    "studio": "node load-env.js prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.20.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.20.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2",
+    "@types/node": "^20.14.9"
+  }
+}

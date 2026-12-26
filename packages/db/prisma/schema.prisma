@@ -1,0 +1,280 @@
+// This is the Prisma schema for Twiggy Genie, targeting MongoDB (Prisma's "mongodb"
+// datasource provider). Run `npm run generate` (apps/api and packages/db both rely on
+// this client).
+//
+// MongoDB-specific adaptations from the original PostgreSQL schema:
+//   - Every id is a Mongo ObjectId: `@id @default(auto()) @map("_id") @db.ObjectId`.
+//   - Every foreign key field is typed `String @db.ObjectId` (Prisma's convention for
+//     Mongo relations) instead of a plain String referencing a Postgres primary key.
+//   - `Decimal` is NOT supported by Prisma's Mongo connector — every money/rating field
+//     that was `Decimal` is now `Float`. This is a deliberate, documented tradeoff: Mongo
+//     has no fixed-point money type Prisma can map to, so all currency arithmetic in the
+//     service layer must round explicitly where cent-level precision matters (see
+//     lib/commerceService.ts's use of Math.round for tax calculations).
+//   - `@@unique([userId, restaurantId])` compound uniqueness and `@@index` both still work
+//     the same way on Mongo via Prisma.
+//   - Multi-document transactions (prisma.$transaction, used by placeOrderFromConfirmation)
+//     REQUIRE MongoDB to be running as a replica set — a single standalone mongod instance
+//     cannot run them. Every managed MongoDB (Atlas, even the free M0 tier) is already
+//     provisioned as a replica set, so this is transparent in production; a local
+//     standalone `mongod` for development must be started with `--replSet` (see the root
+//     README's updated local setup instructions).
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Diet {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+// ---------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  email           String   @unique
+  passwordHash    String   @map("password_hash")
+  name            String
+  address         String
+  city            String
+  diet            Diet
+  allergens       String[] @default([])
+  defaultBudget   Float    @default(0) @map("default_budget")
+  isEvalUser      Boolean  @default(false) @map("is_eval_user")
+
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  carts           Cart[]
+  orders          Order[]
+  orderConfirmations OrderConfirmation[]
+
+  @@index([city])
+  @@index([isEvalUser])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Restaurants
+// ---------------------------------------------------------------------------
+
+model Restaurant {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  // Natural id from the source dataset (R001..R120) — used as the idempotency key on seed,
+  // and as the stable, human-legible handle MCP tools / eval scripts refer to.
+  externalId    String   @unique @map("external_id")
+
+  name          String
+  city          String
+  cuisine       String
+  rating        Float
+  lat           Float
+  lng           Float
+  isOpen        Boolean  @default(true) @map("is_open")
+  description   String
+  deliveryFee   Float    @default(0) @map("delivery_fee")
+
+  // Preserved verbatim from the source dataset — not part of the required schema fields,
+  // but useful context (opening/closing time window, 1-4 price tier).
+  openHours     String?  @map("open_hours")
+  priceBand     Int?     @map("price_band")
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  dishes        Dish[]
+  carts         Cart[]
+  orders        Order[]
+
+  @@index([city])
+  @@index([cuisine])
+  @@index([isOpen])
+  @@map("restaurants")
+}
+
+// ---------------------------------------------------------------------------
+// Dishes
+// ---------------------------------------------------------------------------
+
+model Dish {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  // Natural id from the source dataset (D0001..D3000).
+  externalId    String   @unique @map("external_id")
+
+  restaurantId  String     @map("restaurant_id") @db.ObjectId
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  name          String
+  vegType       VegType  @map("veg_type")
+  jainFriendly  Boolean  @default(false) @map("jain_friendly")
+  spiceLevel    Int      @map("spice_level")
+  allergens     String[] @default([])
+  price         Float
+  prepMinutes   Int      @map("prep_minutes")
+  rating        Float
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  cartItems     CartItem[]
+
+  @@index([restaurantId])
+  @@index([vegType])
+  @@index([jainFriendly])
+  @@map("dishes")
+}
+
+// ---------------------------------------------------------------------------
+// Carts & CartItems — strictly scoped to one user AND one restaurant at a time
+// ---------------------------------------------------------------------------
+
+model Cart {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+
+  userId        String   @map("user_id") @db.ObjectId
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  restaurantId  String     @map("restaurant_id") @db.ObjectId
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  items         CartItem[]
+
+  // A user has at most one active cart per restaurant; app logic additionally enforces
+  // "one active restaurant cart at a time" by clearing/deleting any other user cart
+  // before adding an item from a different restaurant.
+  @@unique([userId, restaurantId])
+  @@index([userId])
+  @@map("carts")
+}
+
+model CartItem {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+
+  cartId     String   @map("cart_id") @db.ObjectId
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  dishId     String   @map("dish_id") @db.ObjectId
+  dish       Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  quantity   Int      @default(1)
+  // Price snapshot at time of adding, so later menu price changes don't silently
+  // change an existing cart's total.
+  unitPrice  Float    @map("unit_price")
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([cartId, dishId])
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+// ---------------------------------------------------------------------------
+// OrderConfirmations — short-lived, single-use tokens gating high-value orders
+// ---------------------------------------------------------------------------
+
+model OrderConfirmation {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  confirmationId        String   @unique @map("confirmation_id")
+
+  userId                String   @map("user_id") @db.ObjectId
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Full snapshot of the cart at confirmation-request time (items, prices, restaurant),
+  // so the later /orders call can't be tricked by a cart that changed in between.
+  cartSnapshot          Json     @map("cart_snapshot")
+  totalAmount           Float    @map("total_amount")
+  requiresHighValueAck  Boolean  @default(false) @map("requires_high_value_ack")
+
+  expiresAt             DateTime @map("expires_at")
+  used                  Boolean  @default(false)
+
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("order_confirmations")
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+model Order {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+
+  userId        String      @map("user_id") @db.ObjectId
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  restaurantId  String      @map("restaurant_id") @db.ObjectId
+  restaurant    Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  // Snapshot of ordered items (dish id, name, qty, unit price) at order time.
+  itemsJson     Json        @map("items_json")
+  totalAmount   Float       @map("total_amount")
+  status        OrderStatus @default(PLACED)
+  etaMinutes    Int         @map("eta_minutes")
+
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  statusEvents  OrderStatusEvent[]
+
+  @@index([userId])
+  @@index([restaurantId])
+  @@index([status])
+  @@map("orders")
+}
+
+// ---------------------------------------------------------------------------
+// OrderStatusEvent — append-only timeline of every status transition an order passes
+// through, written by the order lifecycle simulator (apps/api/src/lib/orderLifecycle.ts)
+// at the moment each transition is persisted. track_order's timeline is read straight from
+// this table — never reconstructed or guessed.
+// ---------------------------------------------------------------------------
+
+model OrderStatusEvent {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+
+  orderId   String      @map("order_id") @db.ObjectId
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  status    OrderStatus
+  occurredAt DateTime   @default(now()) @map("occurred_at")
+
+  @@index([orderId])
+  @@map("order_status_events")
+}

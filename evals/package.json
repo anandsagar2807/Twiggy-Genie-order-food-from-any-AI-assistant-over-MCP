@@ -1,0 +1,17 @@
+{
+  "name": "@twiggy-genie/evals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated evaluation harness for the Genie agent — drives real end-to-end conversations against POST /api/genie/chat (and therefore the real MCP server + Guardrail Engine), scores them against the intents.json dataset plus adversarial cases, and reports a benchmark summary.",
+  "scripts": {
+    "eval": "tsx src/run_evals.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.9",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}
