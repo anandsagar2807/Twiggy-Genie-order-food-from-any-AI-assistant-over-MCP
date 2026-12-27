@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { Sparkles, MapPin, Leaf, Egg, Beef, Wheat, X, ChevronRight } from "lucide-react";
+import { TwiggyMark } from "./TwiggyMark";
 import { api, CITIES } from "@/lib/api";
+import { SIGNUP_HERO_PHOTO } from "@/lib/dishPhotos";
 
 const DIETS = [
   { value: "veg", label: "Vegetarian", icon: Leaf },
@@ -14,13 +17,22 @@ const DIETS = [
 
 const ALLERGEN_OPTIONS = ["peanut", "tree_nut", "dairy", "egg", "gluten", "soy", "shellfish"];
 
-type Mode = "signup" | "login";
+type Mode = "signup" | "login" | "forgot";
 
 export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
   const [mode, setMode] = useState<Mode>("signup");
   const [step, setStep] = useState(0); // 0 = credentials, 1 = profile (signup only)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Forgot-password flow state. resetLink/resetToken are populated by the
+  // forgot-password request itself (no email service is wired in \u2014 the link is shown
+  // directly in the UI, see routes/auth.ts's documented rationale) and resetDone flips
+  // once the new password has actually been saved.
+  const [resetRequested, setResetRequested] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [resetDone, setResetDone] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,31 +97,172 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
     }
   }
 
+  async function handleForgotPasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await api.forgotPassword(email);
+      setResetRequested(true);
+      setResetToken(result.resetToken ?? null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResetPasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      if (!resetToken) throw new Error("Missing reset token.");
+      await api.resetPassword(resetToken, newPassword);
+      setResetDone(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-cardamom-900/40 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-cardamom-900/40 p-4 backdrop-blur-sm overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
-        className="card-elevated relative w-full max-w-md overflow-hidden"
+        className="card-elevated relative my-8 grid w-full max-w-4xl grid-cols-1 overflow-hidden lg:grid-cols-[1fr_1fr]"
       >
-        <div className="bg-gradient-to-br from-saffron-50 to-alabaster px-8 pb-6 pt-8 dark:from-cardamom-800 dark:to-card-dark">
-          <Sparkles className="h-7 w-7 text-saffron-500" />
-          <h1 className="mt-3 font-display text-3xl italic text-cardamom-900 dark:text-cardamom-50">
-            Twiggy Genie
-          </h1>
-          <p className="mt-1 text-sm text-cardamom-500 dark:text-cardamom-300">
-            {step === 0
-              ? mode === "signup"
-                ? "Create your account to begin."
-                : "Welcome back — sign in to continue."
-              : "A few details so Genie can look after you."}
+        {/* Right column (first in DOM for mobile stacking order, moved visually to the
+            right on large screens via lg:order-2): a real, warm biryani photo \u2014 the user
+            asked for "a good realistic biryani with good coloring" alongside the signup
+            form, specifically because Hyderabad (the new default city) is famous for it. */}
+        <div className="relative hidden min-h-[520px] lg:order-2 lg:block">
+          <Image
+            src={SIGNUP_HERO_PHOTO.url}
+            alt={SIGNUP_HERO_PHOTO.alt}
+            fill
+            sizes="50vw"
+            className="object-cover"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-cardamom-900/60 via-transparent to-transparent" />
+          <p className="absolute bottom-5 left-5 right-5 font-display text-lg italic text-white drop-shadow">
+            Hyderabad's own biryani, and five more cities of real menus waiting for you.
           </p>
         </div>
 
-        <div className="px-8 pb-8">
+        <div className="flex flex-col lg:order-1">
+          <div className="bg-gradient-to-br from-saffron-50 to-alabaster px-8 pb-6 pt-8 dark:from-cardamom-800 dark:to-card-dark">
+            <TwiggyMark className="h-9 w-9" />
+            <h1 className="mt-3 font-display text-4xl font-semibold italic text-cardamom-950 dark:text-cardamom-50">
+              Twiggy
+            </h1>
+            <p className="mt-1.5 font-display text-sm italic text-saffron-700 dark:text-saffron-300">
+              "Small enough to feel like ours, built by hand to feel like yours."
+            </p>
+            <p className="mt-1 text-sm text-cardamom-500 dark:text-cardamom-300">
+              {mode === "forgot"
+                ? "Let's get you back into your account."
+                : step === 0
+                  ? mode === "signup"
+                    ? "Create your account to begin."
+                    : "Welcome back — sign in to continue."
+                  : "A few details so Genie can look after you."}
+            </p>
+          </div>
+
+          <div className="flex-1 px-8 pb-8">
           <AnimatePresence mode="wait">
-            {step === 0 ? (
+            {mode === "forgot" ? (
+              <motion.div
+                key="forgot"
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 8 }}
+                className="space-y-3 pt-2"
+              >
+                {resetDone ? (
+                  <>
+                    <p className="text-sm text-cardamom-600 dark:text-cardamom-200">
+                      Your password has been updated. You can sign in with it now.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setResetRequested(false);
+                        setResetDone(false);
+                        setResetToken(null);
+                        setNewPassword("");
+                      }}
+                      className="btn-primary w-full"
+                    >
+                      Back to sign in
+                    </button>
+                  </>
+                ) : resetRequested ? (
+                  <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
+                    {resetToken ? (
+                      <p className="text-sm text-cardamom-600 dark:text-cardamom-200">
+                        No email service is connected yet, so here's your reset link directly:
+                        set a new password below to finish.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-cardamom-600 dark:text-cardamom-200">
+                        If an account exists for that email, you can set a new password below.
+                      </p>
+                    )}
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password"
+                      className="input-field"
+                      required
+                      minLength={8}
+                    />
+                    {error && <p className="text-sm text-saffron-700">{error}</p>}
+                    <button type="submit" disabled={loading} className="btn-primary w-full">
+                      {loading ? "Saving…" : "Set new password"}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleForgotPasswordSubmit} className="space-y-3">
+                    <p className="text-sm text-cardamom-600 dark:text-cardamom-200">
+                      Enter your account email and we'll get you a reset link.
+                    </p>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Email address"
+                      className="input-field"
+                      required
+                    />
+                    {error && <p className="text-sm text-saffron-700">{error}</p>}
+                    <button type="submit" disabled={loading} className="btn-primary w-full">
+                      {loading ? "Please wait…" : "Send reset link"}
+                    </button>
+                  </form>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login");
+                    setResetRequested(false);
+                    setResetDone(false);
+                    setResetToken(null);
+                    setError(null);
+                  }}
+                  className="w-full text-center text-sm text-cardamom-500 hover:text-saffron-600 dark:text-cardamom-300"
+                >
+                  Back to sign in
+                </button>
+              </motion.div>
+            ) : step === 0 ? (
               <motion.form
                 key="credentials"
                 initial={{ opacity: 0, x: -8 }}
@@ -162,6 +315,18 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                 >
                   {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
                 </button>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setError(null);
+                    }}
+                    className="w-full text-center text-xs text-cardamom-400 hover:text-saffron-600 dark:text-cardamom-400"
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </motion.form>
             ) : (
               <motion.form
@@ -250,12 +415,13 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                     Back
                   </button>
                   <button type="submit" disabled={loading} className="btn-primary flex-1">
-                    {loading ? "Creating your account…" : "Enter Twiggy Genie"}
+                    {loading ? "Creating your account…" : "Enter Twiggy"}
                   </button>
                 </div>
               </motion.form>
             )}
           </AnimatePresence>
+          </div>
         </div>
       </motion.div>
     </div>

@@ -1,38 +1,29 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+/**
+ * ThemeProvider \u2014 LIGHT MODE ONLY.
+ *
+ * The app previously supported a dark mode with a user-facing toggle. That toggle has
+ * been removed (user request: light-only, matching the "bright" reference design), and
+ * this provider now hard-locks the app to light mode rather than just defaulting to it \u2014
+ * it never reads prefers-color-scheme and never applies the `dark` class to <html>, so a
+ * stale `tg_theme=dark` value left in a browser's localStorage from before this change
+ * can no longer switch anything back to dark. There is intentionally no `toggle()` left
+ * to call.
+ */
+import { createContext, useContext, useEffect } from "react";
 
-type Theme = "light" | "dark";
-
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
-  theme: "light",
-  toggle: () => {},
-});
+const ThemeContext = createContext<{ theme: "light" }>({ theme: "light" });
 
 export function useTheme() {
   return useContext(ThemeContext);
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
-
   useEffect(() => {
-    const stored = window.localStorage.getItem("tg_theme") as Theme | null;
-    const initial = stored ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    setTheme(initial);
-    setMounted(true);
+    document.documentElement.classList.remove("dark");
+    window.localStorage.removeItem("tg_theme");
   }, []);
 
-  useEffect(() => {
-    if (!mounted) return;
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    window.localStorage.setItem("tg_theme", theme);
-  }, [theme, mounted]);
-
-  function toggle() {
-    setTheme((t) => (t === "light" ? "dark" : "light"));
-  }
-
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme: "light" }}>{children}</ThemeContext.Provider>;
 }

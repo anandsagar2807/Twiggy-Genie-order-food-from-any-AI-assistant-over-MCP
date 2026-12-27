@@ -89,6 +89,75 @@ const DishShape = {
   rating: z.number(),
 };
 
+/**
+ * Projects a full commerce-service restaurant record (a raw Prisma row plus whatever
+ * sanitizeRestaurantForAgent added) down to EXACTLY the fields declared in RestaurantShape.
+ *
+ * Why this exists: registerTool's outputSchema is a strict Zod object (no .passthrough()),
+ * which the MCP SDK validates server-side. Prisma rows carry extra fields never listed in
+ * RestaurantShape (lat, lng, openHours, priceBand, createdAt, updatedAt, Mongo's internal
+ * shape, etc.). Spreading a raw row straight into the tool result made search_restaurants
+ * and get_menu fail outputSchema validation on every real call with "must NOT have
+ * additional properties" (the exact bug this fixes) \u2014 it never reached the agent as data,
+ * only as a validation error, even though the underlying query succeeded.
+ */
+function toRestaurantShape(r: {
+  id: string;
+  externalId: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  rating: number;
+  isOpen: boolean;
+  description: string;
+  deliveryFee: number;
+  etaMinutes?: number;
+  untrusted_content: true;
+}) {
+  return {
+    id: r.id,
+    externalId: r.externalId,
+    name: r.name,
+    city: r.city,
+    cuisine: r.cuisine,
+    rating: r.rating,
+    isOpen: r.isOpen,
+    description: r.description,
+    deliveryFee: r.deliveryFee,
+    ...(r.etaMinutes !== undefined ? { etaMinutes: r.etaMinutes } : {}),
+    untrusted_content: r.untrusted_content,
+  };
+}
+
+/** Same projection discipline as toRestaurantShape, for DishShape. */
+function toDishShape(d: {
+  id: string;
+  externalId: string;
+  restaurantId: string;
+  name: string;
+  vegType: "veg" | "egg" | "nonveg";
+  jainFriendly: boolean;
+  spiceLevel: number;
+  allergens: string[];
+  price: number;
+  prepMinutes: number;
+  rating: number;
+}) {
+  return {
+    id: d.id,
+    externalId: d.externalId,
+    restaurantId: d.restaurantId,
+    name: d.name,
+    vegType: d.vegType,
+    jainFriendly: d.jainFriendly,
+    spiceLevel: d.spiceLevel,
+    allergens: d.allergens,
+    price: d.price,
+    prepMinutes: d.prepMinutes,
+    rating: d.rating,
+  };
+}
+
 export function createTwiggyGenieMcpServer(auth: AuthTokenPayload) {
   const server = new McpServer(
     { name: "twiggy-genie-commerce", version: "1.0.0" },
@@ -130,7 +199,9 @@ export function createTwiggyGenieMcpServer(auth: AuthTokenPayload) {
         etaFromCity: city,
       });
       const sanitized = restaurants.map((r) =>
-        sanitizeRestaurantForAgent({ ...r, rating: Number(r.rating), deliveryFee: Number(r.deliveryFee) })
+        toRestaurantShape(
+          sanitizeRestaurantForAgent({ ...r, rating: Number(r.rating), deliveryFee: Number(r.deliveryFee) })
+        )
       );
       return structuredResult({ count: sanitized.length, restaurants: sanitized });
     }
@@ -168,12 +239,16 @@ export function createTwiggyGenieMcpServer(auth: AuthTokenPayload) {
           maxSpice: max_spice,
         });
         return structuredResult({
-          restaurant: sanitizeRestaurantForAgent({
-            ...restaurant,
-            rating: Number(restaurant.rating),
-            deliveryFee: Number(restaurant.deliveryFee),
-          }),
-          dishes: dishes.map((d) => ({ ...d, price: Number(d.price), rating: Number(d.rating) })),
+          restaurant: toRestaurantShape(
+            sanitizeRestaurantForAgent({
+              ...restaurant,
+              rating: Number(restaurant.rating),
+              deliveryFee: Number(restaurant.deliveryFee),
+            })
+          ),
+          dishes: dishes.map((d) =>
+            toDishShape({ ...d, price: Number(d.price), rating: Number(d.rating) })
+          ),
         });
       } catch (err) {
         return guardrailAwareErrorResult(err);

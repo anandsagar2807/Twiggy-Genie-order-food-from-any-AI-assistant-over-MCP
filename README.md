@@ -6,14 +6,17 @@ dish, cart, order and confirmation the app shows comes from MongoDB via the Comm
 The only place raw data ever enters the system is the seed script, which reads the dataset
 files checked into `packages/db/data/`.
 
+For how the pieces fit together and why they're structured this way, see
+[ARCHITECTURE.md](./ARCHITECTURE.md).
+
 ## Supported features
 
-- 🔎 **Restaurant discovery** — search 120 restaurants across 6 cities by cuisine, rating, delivery ETA, veg-only, and open status (`search_restaurants`).
-- 📒 **Menu browsing** — filter menus by veg type, Jain-friendly, price, and spice level (`get_menu`).
-- 🛒 **Cart management** — add dishes, review subtotal/taxes/delivery/ETA and your dietary constraints (`add_to_cart`, `view_cart`).
-- 🧾 **Preview-before-order** — every order is previewed with a confirmation ID valid for 5 minutes; high-value orders (over ₹2,000) need explicit re-confirmation (`preview_order`, `place_order`).
-- 🚚 **Live tracking & cancellation** — watch an order move PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED, or cancel while it's still PLACED or ACCEPTED (`track_order`, `cancel_order`).
-- 🛡️ **Safety by construction** — allergen and diet guardrails, closed-restaurant blocks, and prompt-injection isolation enforced in the server, not just the prompt.
+- **Restaurant discovery** — search 120 restaurants across 6 cities by cuisine, rating, delivery ETA, veg-only, and open status (`search_restaurants`).
+- **Menu browsing** — filter menus by veg type, Jain-friendly, price, and spice level (`get_menu`).
+- **Cart management** — add dishes, review subtotal/taxes/delivery/ETA and your dietary constraints (`add_to_cart`, `view_cart`).
+- **Preview-before-order** — every order is previewed with a confirmation ID valid for 5 minutes; high-value orders (over ₹2,000) need explicit re-confirmation (`preview_order`, `place_order`).
+- **Live tracking & cancellation** — watch an order move PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED, or cancel while it's still PLACED or ACCEPTED (`track_order`, `cancel_order`).
+- **Safety by construction** — allergen and diet guardrails, closed-restaurant blocks, and prompt-injection isolation enforced in the server, not just the prompt.
 
 ## Example prompts
 

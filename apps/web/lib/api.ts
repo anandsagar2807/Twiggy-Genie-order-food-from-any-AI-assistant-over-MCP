@@ -50,7 +50,14 @@ export interface Cart {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem("tg_token");
+  try {
+    return window.localStorage.getItem("tg_token");
+  } catch {
+    // Some browser contexts (privacy mode, sandboxed iframes, certain automated test
+    // profiles) make `window.localStorage` itself throw on access rather than simply
+    // being absent \u2014 treat that exactly like "no token" instead of crashing the caller.
+    return null;
+  }
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -66,8 +73,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ message: res.statusText }));
-    throw new Error(body.message ?? `Request to ${path} failed with ${res.status}`);
+    let body: { message?: string; blocked?: boolean; reason?: string; [key: string]: unknown } = {};
+    try {
+      body = await res.json();
+    } catch {
+      body = { message: res.statusText };
+    }
+    const friendly = body.message ?? body.reason ?? `Request to ${path} failed with ${res.status}`;
+    const err: Error & {
+      status?: number;
+      blocked?: boolean;
+      reason?: string;
+      detail?: Record<string, unknown>;
+    } = new Error(friendly);
+    err.status = res.status;
+    err.blocked = body.blocked;
+    err.reason = body.reason;
+    err.detail = body;
+    throw err;
   }
 
   if (res.status === 204) return undefined as T;
@@ -158,6 +181,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  forgotPassword: (email: string) =>
+    request<{ ok: true; resetToken?: string; expiresAt?: string }>(`/api/auth/forgot-password`, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, newPassword: string) =>
+    request<{ ok: true }>(`/api/auth/reset-password`, {
+      method: "POST",
+      body: JSON.stringify({ token, newPassword }),
+    }),
+
 
   // Profile
   getProfile: () => request<{ user: Record<string, unknown> }>(`/api/profile`),
@@ -168,5 +202,7 @@ export const api = {
     }),
 };
 
-export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
+// Hyderabad listed first \u2014 CITIES[0] is used as the default city wherever a default is
+// needed (the homepage before a profile loads, the onboarding modal's initial selection).
+export const CITIES = ["Hyderabad", "Bengaluru", "Mumbai", "Delhi", "Chennai", "Pune"] as const;
 

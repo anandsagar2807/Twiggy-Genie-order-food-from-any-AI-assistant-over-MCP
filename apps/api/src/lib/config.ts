@@ -44,6 +44,10 @@ export const config = {
   orderConfirmationTtlMinutes: int("ORDER_CONFIRMATION_TTL_MINUTES", 10),
   avgDeliverySpeedKmph: int("AVG_DELIVERY_SPEED_KMPH", 22),
 
+  // How long a forgot-password reset token stays valid before it must be requested again
+  // (routes/auth.ts's /forgot-password and /reset-password).
+  passwordResetTtlMinutes: int("PASSWORD_RESET_TTL_MINUTES", 30),
+
   // Tax rate applied to the cart subtotal when computing view_cart's `taxes` field.
   // Expressed as a percentage (e.g. 5 = 5%), configurable since GST-style food delivery
   // tax rates vary; defaults to India's common 5% GST rate for restaurant delivery.

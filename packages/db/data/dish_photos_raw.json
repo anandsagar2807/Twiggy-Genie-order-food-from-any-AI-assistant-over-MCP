@@ -1,0 +1,168 @@
+{
+  "dishes": {
+    "Aloo Paratha": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Bhel Puri": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Butter Chicken": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chettinad Chicken": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chicken Kathi Roll": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chilli Paneer": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chocolate Brownie": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chole Bhature": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Crab Masala": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Dabeli": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Dal Makhani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Egg Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Egg Fried Rice": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Fish Fry": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Fruit Custard": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Grilled Chicken Bowl": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Gulab Jamun": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Hyderabadi Chicken Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Idli Sambar": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Jeera Rice": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Kadai Paneer": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Kung Pao Chicken": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Lemon Rice": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Masala Dosa": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Medu Vada": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Millet Khichdi": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Mutton Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Mysore Masala Dosa": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Paneer Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Paneer Butter Masala": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Paneer Tikka Salad": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Pani Puri": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Pav Bhaji": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Peanut Chikki": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Prawn Curry": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Quinoa Salad": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Rasmalai": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Rava Upma": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Rogan Josh": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Schezwan Fried Rice": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Sprouts Chaat": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Vada Pav": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Veg Dum Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Veg Hakka Noodles": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Veg Manchurian": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Veg Thali (Coastal)": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    }
+  },
+  "cuisines": {
+    "Biryani": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Chinese": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Desserts": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Healthy": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "North Indian": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Seafood": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "South Indian": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    },
+    "Street Food": {
+      "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    }
+  }
+}

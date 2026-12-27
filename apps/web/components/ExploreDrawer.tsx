@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Search, Star, Clock, Leaf, Flame, ArrowLeft, Egg, Beef } from "lucide-react";
+import { X, Search, Star, Clock, Leaf, Flame, ArrowLeft, Egg, Beef, Compass, MapPin } from "lucide-react";
 import { api, type Restaurant, type Dish } from "@/lib/api";
+import { getDishPhoto, getCuisinePhoto } from "@/lib/dishPhotos";
 
 const CUISINES = [
   "South Indian",
@@ -107,21 +109,33 @@ export function ExploreDrawer({
             transition={{ type: "spring", damping: 28, stiffness: 260 }}
             className="fixed right-0 top-0 z-50 h-full w-full max-w-md overflow-y-auto border-l border-border bg-alabaster p-5 dark:border-border-dark dark:bg-alabaster-dark"
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="-mx-5 -mt-5 mb-5 bg-gradient-to-br from-saffron-50 to-alabaster px-5 pb-5 pt-5 dark:from-cardamom-800 dark:to-alabaster-dark">
+            <div className="flex items-center justify-between">
               {selectedRestaurant ? (
                 <button
                   onClick={() => setSelectedRestaurant(null)}
-                  className="flex items-center gap-1.5 font-display text-2xl italic text-cardamom-900 dark:text-cardamom-50"
+                  className="flex items-center gap-2 font-display text-2xl italic text-cardamom-900 dark:text-cardamom-50"
                 >
                   <ArrowLeft className="h-5 w-5 not-italic" />
                   {selectedRestaurant.name}
                 </button>
               ) : (
-                <h2 className="font-display text-2xl italic text-cardamom-900 dark:text-cardamom-50">Explore</h2>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-saffron-500 text-white shadow-subtle">
+                    <Compass className="h-5 w-5" />
+                  </span>
+                  <h2 className="font-display text-2xl italic text-cardamom-900 dark:text-cardamom-50">Explore</h2>
+                </div>
               )}
               <button onClick={onClose} className="btn-ghost">
                 <X className="h-5 w-5" />
               </button>
+            </div>
+            {!selectedRestaurant && (
+              <p className="mt-1.5 flex items-center gap-1 pl-11 text-xs text-cardamom-500 dark:text-cardamom-300">
+                <MapPin className="h-3 w-3" /> Browsing {city}
+              </p>
+            )}
             </div>
 
             {selectedRestaurant ? (
@@ -240,17 +254,55 @@ export function ExploreDrawer({
   );
 }
 
+const CUISINE_COLORS: Record<string, string> = {
+  "South Indian": "from-saffron-400 to-saffron-600",
+  "North Indian": "from-cardamom-400 to-cardamom-600",
+  Chinese: "from-rose-400 to-rose-600",
+  "Street Food": "from-amber-400 to-amber-600",
+  Desserts: "from-pink-400 to-pink-600",
+  Biryani: "from-orange-400 to-orange-600",
+  Healthy: "from-emerald-400 to-emerald-600",
+  Seafood: "from-sky-400 to-sky-600",
+};
+
 function ExploreRestaurantRow({ restaurant, onSelect }: { restaurant: Restaurant; onSelect: () => void }) {
+  const gradient = CUISINE_COLORS[restaurant.cuisine] ?? "from-cardamom-400 to-cardamom-600";
+  const photo = getCuisinePhoto(restaurant.cuisine);
   return (
-    <button onClick={onSelect} className="card-elevated flex w-full items-center justify-between p-3 text-left">
-      <div>
-        <p className="font-medium text-cardamom-800 dark:text-cardamom-100">{restaurant.name}</p>
-        <p className="text-xs text-cardamom-400">
-          {restaurant.cuisine} · {restaurant.isOpen ? "Open" : "Closed"}
+    <button
+      onClick={onSelect}
+      className="card-elevated flex w-full items-center gap-3 p-3 text-left transition-transform hover:-translate-y-0.5"
+    >
+      {photo ? (
+        <Image
+          src={photo.url}
+          alt={photo.alt}
+          width={44}
+          height={44}
+          unoptimized
+          className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-subtle"
+        />
+      ) : (
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-sm font-semibold text-white shadow-subtle`}
+        >
+          {restaurant.name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium text-cardamom-800 dark:text-cardamom-100">{restaurant.name}</p>
+        <p className="flex items-center gap-1.5 text-xs text-cardamom-400">
+          <span>{restaurant.cuisine}</span>
+          <span className="inline-flex items-center gap-1">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${restaurant.isOpen ? "bg-emerald-500" : "bg-cardamom-300"}`}
+            />
+            {restaurant.isOpen ? "Open now" : "Closed"}
+          </span>
         </p>
       </div>
-      <span className="pill bg-saffron-50 text-saffron-700 dark:bg-saffron-900/30 dark:text-saffron-300">
-        <Star className="h-3 w-3 fill-saffron-500 text-saffron-500" />
+      <span className="shrink-0 pill bg-emerald-900 text-white">
+        <Star className="h-3 w-3 fill-white text-white" />
         {restaurant.rating.toFixed(1)}
       </span>
     </button>
@@ -259,23 +311,40 @@ function ExploreRestaurantRow({ restaurant, onSelect }: { restaurant: Restaurant
 
 function ExploreDishRow({ dish, onAsk }: { dish: Dish; onAsk: () => void }) {
   const Icon = dish.vegType === "veg" ? Leaf : dish.vegType === "egg" ? Egg : Beef;
+  const vegColor =
+    dish.vegType === "veg" ? "bg-emerald-500" : dish.vegType === "egg" ? "bg-amber-500" : "bg-rose-500";
+  const photo = getDishPhoto(dish.name);
   return (
-    <button onClick={onAsk} className="card-elevated flex w-full items-center justify-between p-3 text-left">
-      <div className="flex items-center gap-2">
-        <Icon className="h-4 w-4 text-cardamom-400" />
-        <div>
-          <p className="font-medium text-cardamom-800 dark:text-cardamom-100">{dish.name}</p>
-          <p className="text-xs text-cardamom-400">
-            ₹{dish.price.toFixed(0)}
-            {dish.jainFriendly && " · Jain"}
-            {dish.spiceLevel > 0 && (
-              <span className="ml-1 inline-flex items-center gap-0.5">
-                <Flame className="h-3 w-3 text-saffron-500" />
-                {dish.spiceLevel}
-              </span>
-            )}
-          </p>
-        </div>
+    <button
+      onClick={onAsk}
+      className="card-elevated flex w-full items-center gap-3 p-3 text-left transition-transform hover:-translate-y-0.5"
+    >
+      {photo ? (
+        <Image
+          src={photo.url}
+          alt={photo.alt}
+          width={36}
+          height={36}
+          unoptimized
+          className="h-9 w-9 shrink-0 rounded-lg object-cover"
+        />
+      ) : (
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${vegColor} text-white`}>
+          <Icon className="h-4 w-4" />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium text-cardamom-800 dark:text-cardamom-100">{dish.name}</p>
+        <p className="text-xs text-cardamom-400">
+          <span className="font-medium text-saffron-600">₹{dish.price.toFixed(0)}</span>
+          {dish.jainFriendly && " · Jain"}
+          {dish.spiceLevel > 0 && (
+            <span className="ml-1 inline-flex items-center gap-0.5">
+              <Flame className="h-3 w-3 text-saffron-500" />
+              {dish.spiceLevel}
+            </span>
+          )}
+        </p>
       </div>
     </button>
   );

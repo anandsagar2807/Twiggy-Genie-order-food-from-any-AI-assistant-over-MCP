@@ -78,6 +78,7 @@ model User {
   carts           Cart[]
   orders          Order[]
   orderConfirmations OrderConfirmation[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([city])
   @@index([isEvalUser])
@@ -277,4 +278,32 @@ model OrderStatusEvent {
 
   @@index([orderId])
   @@map("order_status_events")
+}
+
+// ---------------------------------------------------------------------------
+// PasswordResetToken \u2014 short-lived, single-use tokens for the forgot-password flow.
+// Follows the same pattern as OrderConfirmation: a random opaque token, an expiry, and a
+// used flag checked at redemption time. No email-sending service is wired into this
+// project, so the reset LINK is surfaced directly in the app UI (routes/auth.ts's
+// forgot-password response) rather than emailed \u2014 the token/expiry/single-use mechanics
+// are identical to what a real email-delivery flow would need, so swapping in an email
+// provider later is a delivery-channel change only, not a rework of this model or the
+// routes that use it.
+// ---------------------------------------------------------------------------
+
+model PasswordResetToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  token     String   @unique
+
+  userId    String   @map("user_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
 }

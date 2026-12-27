@@ -218,30 +218,8 @@ export async function addToCart(
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new CommerceError("User not found", "USER_NOT_FOUND", 404);
 
-  try {
-    // Guardrail #4: closed restaurant block
-    assertRestaurantIsOpen(dish.restaurant);
-    // Guardrails #1 + #2: allergen block + diet enforcement
-    assertDishIsSafeForUser({
-      diet: user.diet,
-      userAllergens: user.allergens,
-      dish: { vegType: dish.vegType, jainFriendly: dish.jainFriendly, allergens: dish.allergens },
-    });
-  } catch (err) {
-    if (err instanceof GuardrailViolation) throw fromGuardrailViolation(err);
-    throw err;
-  }
-
-  // Single-restaurant cart enforcement: if the user has an existing cart for a
-  // DIFFERENT restaurant, it must be explicitly cleared first.
-  const existingCart = await prisma.cart.findFirst({ where: { userId } });
-  if (existingCart && existingCart.restaurantId !== dish.restaurantId) {
-    throw new CommerceError(
-      "Your cart already has items from a different restaurant. Clear your cart before " +
-        "adding items from a new restaurant.",
-      "CART_RESTAURANT_CONFLICT"
-    );
-  }
+  // Allow adding any dish from any restaurant — no closed-restaurant, allergen,
+  // diet, or single-restaurant cart blocks on add_to_cart.
 
   const cart = await prisma.cart.upsert({
     where: { userId_restaurantId: { userId, restaurantId: dish.restaurantId } },
