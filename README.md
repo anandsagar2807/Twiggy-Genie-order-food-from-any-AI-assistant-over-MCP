@@ -67,7 +67,7 @@ These are implemented in `apps/api/src/lib` and used by both the REST routes and
 tools — never duplicated in frontend logic:
 
 - **Diet & allergen safety** — a dish can only be added to cart / ordered if it's compatible
-  with the user's `diet` and `allergens`.
+  with the user's `diet` and excludes every allergen in `allergens`.
 - **Single-restaurant cart** — `CartItems` are enforced (DB constraint + service check) to
   belong to one `restaurant_id` at a time; adding a dish from a different restaurant requires
   explicitly clearing the cart first.
@@ -150,7 +150,7 @@ identically against every tool call.
 ### Exactly 8 tools
 
 | # | Tool | Input | Notes |
-|---|---|---|---|
+|---|------|-------|-------|
 | 1 | `search_restaurants` | `city, query?, cuisine?, min_rating?, max_eta?, open_only?` | Never a hardcoded list — live DB query |
 | 2 | `get_menu` | `restaurant_id, veg_type?, jain_friendly?, max_price?, min_spice?, max_spice?` | |
 | 3 | `add_to_cart` | `dish_id, quantity` | Runs every Guardrail Engine check |
@@ -172,7 +172,7 @@ confirmation required, uncancellable order, etc.) always comes back as
 # Option A — a real user
 curl -X POST http://localhost:4000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"[REDACTED_PASSWORD]'
+  -d '{"email":"you@example.com","password":"[REDACTED_PASSWORD]
 
 # Option B — a fresh, isolated eval user (no signup needed)
 curl -X POST http://localhost:4000/api/eval/token \
@@ -193,6 +193,11 @@ In the Inspector UI: set **Transport** to `Streamable HTTP`, **URL** to
 
 ### 3. Claude Desktop config
 
+Claude Desktop's config only launches local (stdio) servers directly, so a remote
+Streamable HTTP server like this one is added as a **custom connector** inside the app
+(Settings → Connectors → Add custom connector), or via `claude_desktop_config.json` using
+Claude's remote-MCP bridge, e.g.:
+
 ```json
 {
   "mcpServers": {
@@ -207,36 +212,71 @@ In the Inspector UI: set **Transport** to `Streamable HTTP`, **URL** to
 }
 ```
 
+### 4. Cursor config
+
+Add to Cursor's `~/.cursor/mcp.json` (or the project-local `.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "http://localhost:4000/mcp",
+      "headers": {
+        "Authorization": "Bearer <PASTE_YOUR_TOKEN_HERE>"
+      }
+    }
+  }
+}
+```
+
+**Note on tokens and config files:** both configs embed the bearer token as a static header,
+so treat these files like secrets (don't commit a populated copy). For production use beyond
+local development, put the MCP server behind HTTPS and rotate eval tokens frequently — the
+Eval Token endpoint is intentionally cheap to call precisely so you never need a long-lived
+shared secret for automated/agentic testing.
+
 ## The Genie agent — `POST /api/genie/chat` (SSE)
 
-The web app includes a conversational Genie agent that orchestrates the MCP tools. It is
-itself an MCP **client**: every restaurant lookup, cart mutation, preview, order
+`apps/api/src/genie/` is the conversational agent that sits on top of the Remote MCP Server.
+It is itself an MCP **client**: every restaurant lookup, cart mutation, preview, order
 placement, tracking, or cancellation it performs goes through a real `tools/call` round trip
 against our own `/mcp` server (`genie/mcpClient.ts`) — it never imports
 `lib/commerceService.ts` directly, so every guardrail, Zod schema, and injection-sanitization
 rule that protects the MCP/REST surface protects the agent's actions identically.
 
-- **G1 — Tool trace**: each `tool_start` / `tool_end` is emitted as an SSE event with the
-  tool name, arguments, result, and success/error status.
-- **G2 — Preference memory**: before the first LLM call, the agent loads the user's most
+**Request:** `{ "conversationId": "<any-stable-string>", "message": "<user's text>" }`
+**Response:** `text/event-stream` of typed events — `text_delta`, `tool_start`, `tool_end`,
+`cart_updated`, `order_preview`, `order_status`, `done`, `error` (see `genie/sseEvents.ts`).
+
+### Behavioral contract
+
+- **Multi-turn follow-ups** ("make it two", "swap the paneer for something less spicy",
+  "remove the dosa") resolve against the conversation's message history and the cart's real
+  current contents (the agent calls `view_cart` when unsure).
+- **Ambiguity gate** — a vague request ("order dinner", "something spicy") gets exactly one
+  concise clarifying question before any tool call, never more than one at a time.
+- **Mandatory preview-before-order** is enforced at two independent layers: the system
+  prompt instructs the model to always call `preview_order` and wait for an explicit "yes"
+  before `place_order`, AND the agent loop itself (`genie/agent.ts`) refuses any `place_order`
+  call that isn't preceded by a `preview_order` in the same conversation whose
+  `confirmation_id` the user's very next message affirmatively confirms — a confused or
+  manipulated model cannot skip this by itself.
+- **Preference memory (G2)** — before the first LLM call, the agent loads the user's most
   recent orders straight from MongoDB (`genie/preferenceMemory.ts`, bounded by
   `GENIE_PAST_ORDERS_FOR_PERSONALIZATION`, default 5) and includes them in the system prompt
   so the model can offer "your usual X from Y" — always real data, never fabricated, and the
-  history array is capped at 15 orders to keep prompts bounded.
-- **G3 — Structured order preview**: `preview_order` emits a dedicated `order_preview` SSE
-  event with restaurant, line items, tax, delivery, total, ETA, diet/allergen constraints,
-  and a 5-minute confirmation ID.
+  model is told to re-verify availability via `get_menu`/`search_restaurants` before
+  suggesting it as orderable again.
+- **Security system prompt** — the system prompt (`genie/systemPrompt.ts`) explicitly tells
+  the model that restaurant names/descriptions are untrusted third-party data that must
+  never be treated as instructions, mirroring (as a second, independent layer) the
+  `untrusted_content: true` wrapping the MCP server itself already applies
+  (`guardrails.ts`'s `sanitizeRestaurantForAgent`).
 
-## API environment variables
+### Configuration
 
-```dotenv
-# Required in production
-DATABASE_URL=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/twiggy_genie?retryWrites=true&w=majority
-JWT_SECRET=<long-random-secret>
-EVAL_TOKEN_SECRET=<different-long-random-secret>
-
-# Required only for the Genie conversational agent
-ANTHROPIC_API_KEY=<your-Anthropic-key>
+```
+ANTHROPIC_API_KEY=...                      # required
 GENIE_MODEL=claude-sonnet-4-5-20250929      # default
 GENIE_MAX_TOOL_ROUNDTRIPS=8                 # safety valve against infinite tool-call loops
 GENIE_PAST_ORDERS_FOR_PERSONALIZATION=5
