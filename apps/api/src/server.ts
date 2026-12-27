@@ -39,19 +39,23 @@ app.use("/api/genie", genieRouter);
 
 app.use(errorHandler);
 
-app.listen(config.port, () => {
-  // eslint-disable-next-line no-console
-  console.log(`Twiggy Genie API listening on port ${config.port}`);
-  // eslint-disable-next-line no-console
-  console.log(`  Commerce API:  http://localhost:${config.port}/api`);
-  // eslint-disable-next-line no-console
-  console.log(`  Auth:          http://localhost:${config.port}/api/auth/signup | /login`);
-  // eslint-disable-next-line no-console
-  console.log(`  Profile:       http://localhost:${config.port}/api/profile`);
-  // eslint-disable-next-line no-console
-  console.log(`  Eval Token:    http://localhost:${config.port}/api/eval/token`);
-  // eslint-disable-next-line no-console
-  console.log(`  Remote MCP:    http://localhost:${config.port}${config.mcpPath}`);
-  // eslint-disable-next-line no-console
-  console.log(`  Genie agent:   http://localhost:${config.port}/api/genie/chat (SSE)`);
-});
+if (require.main === module) {
+  app.listen(config.port, () => {
+    // eslint-disable-next-line no-console
+    console.log(`Twiggy Genie API listening on port ${config.port}`);
+    // eslint-disable-next-line no-console
+    console.log(`  Commerce API:  http://localhost:${config.port}/api`);
+    // eslint-disable-next-line no-console
+    console.log(`  Auth:          http://localhost:${config.port}/api/auth/signup | /login`);
+    // eslint-disable-next-line no-console
+    console.log(`  Profile:       http://localhost:${config.port}/api/profile`);
+    // eslint-disable-next-line no-console
+    console.log(`  Eval Token:    http://localhost:${config.port}/api/eval/token`);
+    // eslint-disable-next-line no-console
+    console.log(`  Remote MCP:    http://localhost:${config.port}${config.mcpPath}`);
+    // eslint-disable-next-line no-console
+    console.log(`  Genie agent:   http://localhost:${config.port}/api/genie/chat (SSE)`);
+  });
+}
+
+export default app;
