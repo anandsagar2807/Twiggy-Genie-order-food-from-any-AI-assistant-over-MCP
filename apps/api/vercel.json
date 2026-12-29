@@ -1,3 +1,4 @@
 {
-  "installCommand": "cd ../.. && npm ci --include=dev && npm run db:generate"
+  "installCommand": "cd ../.. && npm ci --include=dev && npm run db:generate",
+  "buildCommand": "echo 'Vercel bundles the Express API; skipping the memory-heavy TypeScript type-check build'"
 }

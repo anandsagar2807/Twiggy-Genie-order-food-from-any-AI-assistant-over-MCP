@@ -302,9 +302,9 @@ Create a Vercel project for the API using this GitHub repository:
 
 1. Set **Root Directory** to `apps/api` and enable including files outside that directory.
    The API depends on the root npm workspace and `packages/db`.
-2. Leave the build command at its default. `apps/api/vercel.json` installs the workspace
-   dependencies and generates Prisma Client; Vercel bundles the Express app from
-   `apps/api/src/server.ts` without running the memory-intensive TypeScript type-check build.
+2. Keep the Build Command override disabled. `apps/api/vercel.json` installs the workspace
+   dependencies, generates Prisma Client, and skips the memory-intensive `tsc` type-check
+   build; Vercel then bundles the Express app from `apps/api/src/server.ts`.
 3. Set these environment variables in Vercel:
 
 | Variable | Value |
